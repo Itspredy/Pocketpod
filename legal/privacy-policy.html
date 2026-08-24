@@ -1,0 +1,176 @@
+<title>Pocketpod Privacy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --surface: #F6F0FF;
+    --ink: #1B1A1D;
+    --ink-muted: #5A5A5A;
+    --ink-faint: #8E8E93;
+    --hairline: #E5E5EA;
+    --accent: #A855F7;
+    --accent-ink: #7A28D6;
+    --good-soft: #EAF7EE;
+    --good-ink: #1B8A4B;
+    --font: "Manrope", "Segoe UI", system-ui, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #18171C;
+      --surface: #241D2E;
+      --ink: #F1F0F5;
+      --ink-muted: #B3B0BA;
+      --ink-faint: #83808C;
+      --hairline: #34313C;
+      --accent: #C77DFF;
+      --accent-ink: #E3CCFF;
+      --good-soft: #113322;
+      --good-ink: #4ADE80;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #18171C;
+    --surface: #241D2E;
+    --ink: #F1F0F5;
+    --ink-muted: #B3B0BA;
+    --ink-faint: #83808C;
+    --hairline: #34313C;
+    --accent: #C77DFF;
+    --accent-ink: #E3CCFF;
+    --good-soft: #113322;
+    --good-ink: #4ADE80;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    line-height: 1.65;
+    font-size: 16px;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 56px 24px 100px; }
+
+  .mark { display: flex; align-items: center; gap: 10px; margin-bottom: 36px; }
+  .mark svg { flex: none; }
+  .mark span { font-weight: 800; font-size: 17px; letter-spacing: -0.01em; }
+
+  h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -0.01em; margin: 0 0 8px; text-wrap: balance; }
+  .updated { font-size: 13.5px; color: var(--ink-faint); margin-bottom: 8px; }
+
+  .summary {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin: 28px 0 40px;
+    display: grid;
+    gap: 10px;
+  }
+  .summary-row { display: flex; gap: 10px; align-items: baseline; font-size: 14.5px; }
+  .summary-row .tick {
+    flex: none; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--good-soft); color: var(--good-ink);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; margin-top: 2px;
+  }
+
+  h2 {
+    font-size: 19px; font-weight: 800; letter-spacing: -0.005em;
+    margin: 40px 0 12px;
+  }
+  p { margin: 0 0 14px; color: var(--ink); }
+  p.muted { color: var(--ink-muted); font-size: 14.5px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent-ink); text-decoration-thickness: 1px; }
+
+  code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 0.9em; background: var(--surface); padding: 1px 5px; border-radius: 5px; }
+
+  footer {
+    margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--hairline);
+    font-size: 13px; color: var(--ink-faint);
+  }
+</style>
+
+<div class="wrap">
+  <div class="mark">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+      <rect x="0.75" y="0.75" width="24.5" height="24.5" rx="7" fill="var(--surface)" stroke="var(--hairline)" stroke-width="1"/>
+      <circle cx="13" cy="13" r="8" fill="none" stroke="var(--accent)" stroke-width="1.6"/>
+      <circle cx="13" cy="13" r="2.6" fill="var(--accent)"/>
+    </svg>
+    <span>Pocketpod</span>
+  </div>
+
+  <h1>Privacy Policy</h1>
+  <p class="updated">Last updated: August 24, 2026</p>
+
+  <p>Pocketpod is built to work entirely on your device. This page explains, in plain language,
+  exactly what that means — and then again in full below.</p>
+
+  <div class="summary">
+    <div class="summary-row"><span class="tick">✓</span><span>No account, sign-up, or login — ever.</span></div>
+    <div class="summary-row"><span class="tick">✓</span><span>No analytics, tracking, or advertising SDKs.</span></div>
+    <div class="summary-row"><span class="tick">✓</span><span>Your music and photos never leave your device.</span></div>
+    <div class="summary-row"><span class="tick">✓</span><span>We never sell or share your data with anyone.</span></div>
+  </div>
+
+  <h2>Your music library</h2>
+  <p>When you import a song (MP3, FLAC, or M4A) from the Files app, Pocketpod copies it into the
+  app's private storage on your device. That file is never uploaded, streamed, or transmitted
+  anywhere — it stays exactly where you put it. Deleting Pocketpod deletes your library along with
+  it, because nothing exists anywhere else.</p>
+
+  <h2>Photos</h2>
+  <p>If you choose a custom wallpaper from Settings, Pocketpod asks for permission to read the
+  image you pick from your photo library. That image is used only to render the app's theme on
+  your device and is never uploaded or shared.</p>
+
+  <h2>Purchases &amp; subscriptions</h2>
+  <p>Pocketpod's premium unlock and subscription plans are processed by Apple's In-App Purchase
+  system and by <a href="https://www.revenuecat.com" target="_blank" rel="noopener">RevenueCat</a>,
+  the service we use to validate purchases and manage entitlements. RevenueCat receives a purchase
+  or transaction identifier and an anonymous device/app identifier so it can confirm what you're
+  entitled to — it does not receive your name, email address, or payment details; Apple handles
+  those directly and never shares them with us. See RevenueCat's own
+  <a href="https://www.revenuecat.com/privacy" target="_blank" rel="noopener">privacy policy</a>
+  for how they handle this data.</p>
+
+  <h2>Notifications</h2>
+  <p>If you start a free trial and allow notifications, Pocketpod schedules a single local
+  reminder on your device for one day before the trial ends. This is a purely on-device,
+  local notification — no push notification service or server is involved, and nothing about it
+  is transmitted anywhere. You can decline this permission at any time; declining does not affect
+  your trial or your access to the app.</p>
+
+  <h2>What we don't do</h2>
+  <ul>
+    <li>We don't require or offer an account of any kind.</li>
+    <li>We don't run analytics, crash reporting, or advertising SDKs.</li>
+    <li>We don't show ads.</li>
+    <li>We don't sell, rent, or share your data with third parties, advertisers, or data brokers.</li>
+    <li>We don't have a server that your content passes through — there's nothing for us to see,
+    store, or lose.</li>
+  </ul>
+
+  <h2>Children's privacy</h2>
+  <p>Pocketpod is not directed at children and does not knowingly collect information from
+  anyone, regardless of age — see above: it doesn't collect information from anyone at all.</p>
+
+  <h2>Changes to this policy</h2>
+  <p class="muted">If this policy ever changes — for example, if a future version of the app adds
+  a new capability that touches your data — we'll update this page and change the date at the
+  top. Continuing to use Pocketpod after a change means you accept the updated policy.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about this policy or how Pocketpod handles your data:
+  <a href="mailto:Vkmedia03@gmail.com">Vkmedia03@gmail.com</a></p>
+
+  <footer>Pocketpod</footer>
+</div>

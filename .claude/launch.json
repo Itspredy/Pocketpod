@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "expo-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["expo", "start", "--web", "--port", "8090"],
+      "port": 8090
+    },
+    {
+      "name": "preview-static",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["serve", "preview", "-p", "5050"],
+      "port": 5050
+    }
+  ]
+}
