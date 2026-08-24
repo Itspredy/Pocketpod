@@ -7,6 +7,8 @@ export const SETTINGS_ITEMS: { key: string; label: string }[] = [
   { key: "haptics", label: "Haptics" },
   { key: "name", label: "Change Name" },
   { key: "restore", label: "Restore Purchases" },
+  { key: "manageSubscription", label: "Manage Subscription" },
+  { key: "managePlan", label: "Manage Plan" },
   { key: "about", label: "About" },
 ];
 

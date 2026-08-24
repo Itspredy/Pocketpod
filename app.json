@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Rewind",
+    "name": "Pocketpod",
     "slug": "rewind",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,7 @@
     "scheme": "rewind",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.kunal.rewind",
       "infoPlist": {
         "UIBackgroundModes": [
@@ -51,7 +51,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Rewind needs access to your photos to set a custom wallpaper."
+          "photosPermission": "Pocketpod needs access to your photos to set a custom wallpaper."
         }
       ],
       "expo-image"

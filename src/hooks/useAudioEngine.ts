@@ -57,6 +57,23 @@ export function useAudioEngine() {
     }
   }, [sourceKey]);
 
+  // Lock-screen / Control Center metadata is not automatic in expo-audio (SDK 57) —
+  // it only shows up once a player is explicitly marked active with metadata. Guarded
+  // by a feature check since react-native-web's expo-audio shim doesn't implement it.
+  useEffect(() => {
+    if (typeof player.setActiveForLockScreen !== "function") return;
+    if (!song) {
+      player.setActiveForLockScreen(false);
+      return;
+    }
+    player.setActiveForLockScreen(true, {
+      title: song.title,
+      artist: song.artist,
+      ...(song.album ? { albumTitle: song.album } : {}),
+      ...(song.artworkUri ? { artworkUrl: song.artworkUri } : {}),
+    });
+  }, [song, player]);
+
   // Status flows back to the store: position for the progress bar, duration once
   // known (a song imported before its metadata finished probing may have 0), and
   // end-of-track advances the queue.

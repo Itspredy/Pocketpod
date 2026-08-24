@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import PlaylistNameModal from "@/components/PlaylistNameModal";
 import ArtworkTile from "@/components/screen/ArtworkTile";
-import { usePremium } from "@/hooks/usePremium";
 import { importPickedAssets, type PickedAsset } from "@/lib/importAudio";
 import { useLibraryStore } from "@/store/libraryStore";
 import type { Song } from "@/types";
@@ -29,22 +28,8 @@ export default function AddSongsScreen() {
     playlists[0]?.id ?? null
   );
   const [namingPlaylist, setNamingPlaylist] = useState(false);
-  const { isPremium, remainingFreeSongs } = usePremium();
-  // Free-tier songs already staged in `pending` count against the cap too — they
-  // are not in the library yet, but they will be the moment "Add" is pressed.
-  const remainingForThisSession = isPremium
-    ? Infinity
-    : Math.max(0, remainingFreeSongs - pending.length);
 
   const pickFiles = async () => {
-    if (remainingForThisSession <= 0) {
-      setSkipped((prev) => [
-        ...prev,
-        { name: "Import", reason: "Free song limit reached — upgrade to add more." },
-      ]);
-      return;
-    }
-
     setBusy(true);
     try {
       const result = await DocumentPicker.getDocumentAsync({
@@ -61,17 +46,8 @@ export default function AddSongsScreen() {
       }));
 
       const outcome = await importPickedAssets(assets);
-      // A pick that would push past the free cap is trimmed, not silently allowed —
-      // usePremium exists precisely to gate this and had no caller anywhere before.
-      const allowed = outcome.added.slice(0, remainingForThisSession);
-      const overflow = outcome.added.slice(remainingForThisSession);
-      const overflowSkips = overflow.map((s) => ({
-        name: s.title,
-        reason: "Free song limit reached — upgrade to add more.",
-      }));
-
-      setPending((prev) => [...prev, ...allowed]);
-      setSkipped((prev) => [...prev, ...outcome.skipped, ...overflowSkips]);
+      setPending((prev) => [...prev, ...outcome.added]);
+      setSkipped((prev) => [...prev, ...outcome.skipped]);
     } catch (err) {
       setSkipped((prev) => [
         ...prev,
@@ -119,38 +95,6 @@ export default function AddSongsScreen() {
           <Text style={{ fontSize: 20, color: "#5A5A5A" }}>✕</Text>
         </Pressable>
       </View>
-
-      {!isPremium ? (
-        <View
-          style={{
-            marginHorizontal: 16,
-            marginBottom: 8,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            borderRadius: 10,
-            backgroundColor: remainingForThisSession <= 0 ? "#FDE8EC" : "#F2F2F2",
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <Text style={{ fontSize: 12, color: "#5A5A5A", flex: 1 }}>
-            {remainingForThisSession <= 0
-              ? "Free song limit reached"
-              : `${remainingForThisSession} free song${remainingForThisSession === 1 ? "" : "s"} left`}
-          </Text>
-          <Pressable
-            onPress={() => router.push("/(onboarding)/paywall")}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Upgrade to Premium"
-          >
-            <Text style={{ fontSize: 12, fontWeight: "700", color: "#A855F7" }}>
-              Upgrade
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
 
       <View style={{ paddingHorizontal: 16, marginBottom: 8 }}>
         <Text style={{ fontSize: 13, color: "#5A5A5A", marginBottom: 6 }}>Playlist</Text>

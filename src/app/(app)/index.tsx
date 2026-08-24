@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Platform, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import RevenueCatUI from "react-native-purchases-ui";
 
 import DeviceScreen from "@/components/DeviceScreen";
 import { restorePurchases } from "@/capabilities/purchases";
@@ -27,6 +28,7 @@ export default function PodScreen() {
     wheelColor: "/choose-wheel-color",
     name: "/change-name",
     about: "/about",
+    managePlan: "/manage-plan",
   };
 
   const onRestore = async () => {
@@ -35,6 +37,17 @@ export default function PodScreen() {
     const result = await restorePurchases();
     setRestoring(false);
     flash(result.success ? "Purchases restored" : result.reason);
+  };
+
+  const onManageSubscription = async () => {
+    // No web implementation — this row is unreachable there anyway since the whole
+    // app is a native pod UI, but guard rather than let it throw.
+    if (Platform.OS === "web") return;
+    try {
+      await RevenueCatUI.presentCustomerCenter();
+    } catch (err) {
+      flash(err instanceof Error ? err.message : "Couldn't open subscription management.");
+    }
   };
 
   return (
@@ -47,6 +60,10 @@ export default function PodScreen() {
         onOpenSettingsAction={(key) => {
           if (key === "restore") {
             onRestore();
+            return;
+          }
+          if (key === "manageSubscription") {
+            onManageSubscription();
             return;
           }
           const route = settingsRoutes[key];

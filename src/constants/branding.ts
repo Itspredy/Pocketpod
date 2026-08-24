@@ -3,12 +3,10 @@
  * See plan.md §0 — a shipping build must not reuse the reference app's name.
  */
 export const BRANDING = {
-  appName: "Rewind",
-  deviceNoun: "Rewind",
-  termsUrl: "https://example.com/terms",
-  privacyUrl: "https://example.com/privacy",
-  supportEmail: "support@example.com",
+  appName: "Pocketpod",
+  deviceNoun: "Pocketpod",
+  // Apple's free Standard EULA — covers this app, no custom Terms doc needed.
+  termsUrl: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
+  privacyUrl: "https://claude.ai/code/artifact/700e3608-20b3-4073-b5e5-8d935604ce8a",
+  supportEmail: "Vkmedia03@gmail.com",
 } as const;
-
-/** Free tier limit. See function.md §7. */
-export const FREE_SONG_LIMIT = 20;

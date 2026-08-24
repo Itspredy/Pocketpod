@@ -7,6 +7,10 @@ Status as of 2026-08-22: app is renamed **Rewind** (`com.kunal.rewind`), linked 
 (`@its_kunal_919/rewind`), and a production iOS build has been kicked off. **Ready for
 TestFlight, not yet ready for public App Store submission** — see Phase B below for why.
 
+**Update 2026-08-24:** public/display name finalized as **Pocketpod** (`BRANDING.appName` and
+`app.json` `name` updated). Bundle identifier, EAS slug, and project id are deliberately kept as
+`com.kunal.rewind` / `rewind` — see A15.
+
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done
 
 ---
@@ -49,10 +53,18 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ### A3. Placeholder content that will confuse real users (not just App Review)
 
 - [x] Dead Discord invite link — removed (see A2).
-- [ ] `BRANDING.termsUrl` / `privacyUrl` are `example.com` placeholders — linked from both the
-      paywall and the About screen. **Still open** — a real App Store blocker, see Phase B.
-- [ ] `BRANDING.supportEmail` is `support@example.com` — replace with a monitored inbox. **Still
-      open.**
+- [x] `BRANDING.termsUrl` — **resolved 2026-08-24**, points at Apple's real Standard EULA
+      (`https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`) instead of a
+      placeholder. No custom Terms document needed.
+- [x] `BRANDING.privacyUrl` — **resolved 2026-08-24**. Wrote a real, app-specific Privacy Policy
+      (no accounts, no analytics, local-only music/photos, RevenueCat purchase data, local trial
+      notification) at [`legal/privacy-policy.html`](legal/privacy-policy.html), published as a
+      Claude Artifact (https://claude.ai/code/artifact/700e3608-20b3-4073-b5e5-8d935604ce8a), and
+      pointed `privacyUrl` at that link. **The artifact is private by default — it must be shared
+      via the artifact page's Share menu before submission**, or App Review/real users hit a
+      dead/inaccessible link. Alternative if a more permanent host is preferred: the same file now
+      lives in the repo at `legal/privacy-policy.html` and can be served via GitHub Pages instead.
+- [x] `BRANDING.supportEmail` — **resolved 2026-08-24**, set to `Vkmedia03@gmail.com`.
 
 ### A4. Library management — implemented
 
@@ -166,6 +178,77 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done
       not just visual inspection — after discovering the Browser pane tool can't screenshot when
       not visually displayed in the user's own UI.
 
+### A14. Lock-screen / Control Center "Now Playing" controls (found + fixed 2026-08-24)
+
+- [x] **Real gap, not just unverified** — checked the SDK 57 `expo-audio` docs directly (per
+      `AGENTS.md`'s instruction to read exact versioned docs before writing code): lock-screen
+      metadata and transport controls are **not automatic**. They require explicitly calling
+      `player.setActiveForLockScreen(true, { title, artist, albumTitle, artworkUrl })`. Grepped
+      [`useAudioEngine.ts`](src/hooks/useAudioEngine.ts) and
+      [`useAudioSession.ts`](src/hooks/useAudioSession.ts) — neither call existed anywhere in
+      `src/`. `shouldPlayInBackground: true` only keeps audio *playing* in the background; it does
+      not put anything on the lock screen.
+- [x] **Fixed** — added a `setActiveForLockScreen` effect in `useAudioEngine.ts`, keyed on the
+      current song: activates with title/artist/(album if present)/(artwork if present) whenever
+      the song changes, deactivates when nothing is playing. Guarded with a
+      `typeof player.setActiveForLockScreen === "function"` feature check so the web preview
+      (whose `expo-audio` shim doesn't implement it) doesn't throw. Still needs verification on a
+      real iOS device/TestFlight build — cannot be confirmed from web or Expo Go.
+
+### A15. App renamed to "Pocketpod" (new, 2026-08-24)
+
+- [x] Public-facing name finalized as **Pocketpod** — updated `BRANDING.appName`/`deviceNoun`
+      ([`branding.ts`](src/constants/branding.ts)) and `expo.name` in [`app.json`](app.json).
+      Grepped `src/` to confirm no other hardcoded "Rewind" strings survive (same check done for
+      the two prior renames).
+- [x] **Deliberately did not change** `bundleIdentifier`/`android.package`
+      (`com.kunal.rewind`), the EAS `slug` (`rewind`), or `scheme` — these are invisible to end
+      users, and the EAS project (`@its_kunal_919/rewind`) is already linked with a build in
+      flight. Changing them now would orphan that project and require a fresh `eas init`. Renaming
+      the internal identifiers is a deliberate future decision, not a blocker — see the launch-kit
+      artifact for the tradeoff.
+- [ ] Optional follow-up if the user wants the bundle id to match: re-run `eas init` under a new
+      slug before the *next* build, not this one.
+
+### A16. Converted to a hard paywall — no free tier (2026-08-24)
+
+Explicit direction: Pocketpod ships with a hard paywall (confirmed: RevenueCat), not a 20-song
+free tier. Removed the free-tier system rather than leaving it dormant:
+
+- [x] Deleted `FREE_SONG_LIMIT` from [`branding.ts`](src/constants/branding.ts).
+- [x] Simplified [`usePremium.ts`](src/hooks/usePremium.ts) to just `{ isPremium }` — dropped
+      `remainingFreeSongs`/`hasReachedFreeLimit`, both now unused everywhere.
+- [x] [`add-songs.tsx`](src/app/add-songs.tsx) — removed the free-song-count banner, the
+      per-session remaining-count math, and the overflow-trimming logic on import. Only premium
+      users can ever reach this screen now (see gate below), so there's nothing left to gate here.
+- [x] [`paywall.tsx`](src/app/(onboarding)/paywall.tsx) — removed the delayed "✕ dismiss" escape
+      hatch entirely (previously bypassed the purchase after a 3s timer). `onContinue`/`onRestore`
+      now only proceed into the app on an actual successful result; a failed purchase/restore shows
+      an inline error and leaves the user on the paywall instead of always continuing.
+- [x] Decoupled "finished the cosmetic setup wizard" from "has purchased." The wizard
+      (`onboardingCompletedAt`) now completes the moment the user *reaches* the paywall screen
+      (set on mount), while the purchase gate is checked separately.
+- [x] [`src/app/index.tsx`](src/app/index.tsx) (root gate) now checks entitlement on every launch:
+      not onboarded → wizard; onboarded but not premium → **straight back to the paywall, every
+      time**; premium → main app. Previously, finishing onboarding once (regardless of purchase)
+      permanently unlocked the app — that was the actual soft-paywall bug this replaces.
+- [x] Verified live in the web preview: paywall renders with no dismiss button, `window.__shufl`
+      confirms `onboardingCompletedAt` gets set on mount, and tapping Continue (dev-stub purchase
+      always succeeds under `__DEV__`) routes into the main app. `tsc --noEmit` clean, 101/101
+      tests still passing.
+- [ ] Once RevenueCat is wired (Phase B), re-verify the gate actually blocks a non-purchasing user
+      — today's dev-stub (`__DEV__` always grants entitlement) makes the "blocked" path
+      untestable outside of temporarily forcing the stub to return `false`.
+
+---
+
+## Phase C — Launch kit (2026-08-24)
+
+- [x] Full launch-kit artifact produced covering accounts/keys, legal/identity, visual assets,
+      RevenueCat backend, build & submit, final QA, and exact App Store Connect field-by-field
+      fill-in content (description, keywords, review notes, privacy questionnaire answers).
+      Delivered as a Claude Artifact — see chat for the link.
+
 ---
 
 ## Phase B — App Store shipping (after Phase A is done)
@@ -182,21 +265,128 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done
 
 ### B2. RevenueCat SDK integration (code)
 
-Target: [`src/capabilities/purchases.ts`](src/capabilities/purchases.ts) — still a `__DEV__`-only
-stub; `purchaseLifetime()`/`restorePurchases()` fail with "not configured" in the real production
-build that's currently being tested. **This is the single biggest blocker to public release** —
-App Review will reject an app whose paywall doesn't work, and right now nobody can actually buy
-premium.
+Target: [`src/capabilities/purchases.ts`](src/capabilities/purchases.ts) — was a `__DEV__`-only
+stub; now wired to the real SDK (2026-08-24). App Review will still reject the app if the paywall
+can't actually be tested end-to-end, so the remaining open items below (mostly dashboard-side)
+are still the biggest blocker to public release.
 
-- [ ] `npx expo install react-native-purchases`, initialize once at startup.
-- [ ] Replace `hasPremiumEntitlement()`, `purchaseLifetime()`, `restorePurchases()` with real SDK
-      calls; `usePremium.ts` currently expects a synchronous boolean, so this likely needs a
-      small listener/state refactor.
-- [ ] Replace `LIFETIME_PRICE_FALLBACK` with the real localized price from the offering.
-- [ ] Fix [`paywall.tsx`](src/app/(onboarding)/paywall.tsx) `onContinue`/`onRestore` — they
-      currently ignore purchase success/failure and always proceed; branch on the real result
-      instead.
-- [ ] Test restore-purchases on a second device/sandbox account.
+- [x] `npx expo install react-native-purchases react-native-purchases-ui` — installed
+      (`10.7.2`).
+- [x] `configurePurchases()` (`src/capabilities/purchases.ts`) calls `Purchases.configure()` once
+      at startup from [`_layout.tsx`](src/app/_layout.tsx), keyed off
+      `EXPO_PUBLIC_RC_API_KEY_IOS`/`EXPO_PUBLIC_RC_API_KEY_ANDROID` (see [`.env`](.env)). The real
+      key `appl_MxSYMaOvevhYXNxvBwoRxRDeFEa` (correct `appl_` prefix — the first key given had a
+      `test_` prefix that didn't match RevenueCat's format, since corrected) is wired for iOS.
+      **iOS-only ship for now** (confirmed) — Android key intentionally left blank, harmless since
+      `Platform.OS === "ios"` never reads it.
+- [x] **Verified the EAS Build path specifically**, since a `.env` file only affects local
+      `expo start` unless it's committed — and EAS Build only includes committed files (an
+      uncommitted `.env` silently produces a build with no API key, `Purchases.configure()`
+      never runs, and the paywall would be broken in TestFlight with no error surfaced locally to
+      catch it). Rather than depend on remembering to commit `.env`, registered the key as a
+      proper EAS Environment Variable instead — `eas env:set --name EXPO_PUBLIC_RC_API_KEY_IOS
+      --value appl_... --visibility plaintext --environment production preview development`.
+      Confirmed present via `eas env:list` on all three profiles. This means `eas build` has the
+      key regardless of `.env`'s git status. `.env` itself is still untracked locally
+      (`git status` confirms) — fine to commit too for local-dev parity since it's a public key,
+      your call.
+- [x] Confirmed `react-native-purchases`/`react-native-purchases-ui` ship no Expo config plugin
+      (`app.plugin.js`) — nothing needed in `app.json`'s `plugins` array, they just autolink
+      normally through prebuild.
+- [x] Replaced the old synchronous `hasPremiumEntitlement()` with a reactive store —
+      [`src/store/purchasesStore.ts`](src/store/purchasesStore.ts) (new) subscribes to
+      `Purchases.addCustomerInfoUpdateListener`, exposes `{ loaded, customerInfo, isPro }`.
+      `usePremium.ts` now just reads `isPro` off this store — the listener/state refactor
+      `tasks.md` had flagged as likely-needed.
+- [x] `LIFETIME_PRICE_FALLBACK` removed entirely — pricing is now rendered by RevenueCat's own
+      Paywall UI (`react-native-purchases-ui`), not hand-typed in the app.
+- [x] Fixed [`paywall.tsx`](src/app/(onboarding)/paywall.tsx) — completely rewritten. It no longer
+      builds its own paywall UI; it presents the one built in the RevenueCat dashboard via
+      `RevenueCatUI.presentPaywallIfNeeded({ requiredEntitlementIdentifier: "rewind_pro" })` and
+      reacts to the result (purchased/restored → routes in via the `isPro` listener; cancelled →
+      shows a minimal "unlock to continue" fallback with a retry button; error → shows the error
+      and a retry). No dismiss-and-bypass path exists anywhere.
+- [x] Entitlement checking wired for `rewind_pro` (`ENTITLEMENT_ID` in `purchases.ts`) — **confirm
+      this exact identifier exists in the RevenueCat dashboard's Entitlements tab**; a mismatch
+      here fails silently (nobody ever gets access) rather than erroring loudly.
+- [x] Added a **Customer Center** entry point — Settings → "Manage Subscription" calls
+      `RevenueCatUI.presentCustomerCenter()` ([`(app)/index.tsx`](src/app/(app)/index.tsx)). Makes
+      sense now that yearly/monthly recurring products are in the mix alongside lifetime, not just
+      a single non-consumable.
+- [x] Web preview compatibility: `react-native-purchases` has no web implementation. Rather than
+      let it crash or hang the app (this project's whole QA loop runs in the web preview),
+      `configurePurchases()`/`initPurchasesTracking()` no-op on `Platform.OS === "web"` and treat
+      web as always-entitled. Real gating only applies on iOS/Android. Verified live — the web
+      preview still boots straight into the app, unaffected.
+- [x] `tsc --noEmit` clean, 101/101 tests still passing after the full integration.
+- [ ] **Dashboard setup — only you can do this, still the actual blocker (iOS-only ship):**
+      1. App Store Connect → create the IAP products: `Lifetime_1`, `lifetime`, `yearly`,
+         `monthly`. **Apple requires an app's first IAPs to be submitted for review together with
+         the first app binary** — these need to exist and be attached before that submission, not
+         added after.
+      2. RevenueCat dashboard → Entitlements → confirm/create `rewind_pro`, attach all four
+         products to it.
+      3. RevenueCat dashboard → Offerings → attach the products as Packages on the default
+         Offering (this is what `presentPaywallIfNeeded` reads from — with nothing attached, the
+         call resolves `ERROR`/blank instead of showing anything).
+      4. RevenueCat dashboard → Paywalls → design and **publish** the actual paywall screen,
+         attached to that Offering (replaces the custom UI this app used to have).
+- [ ] **Cannot be verified at all in the web preview or Expo Go** — `react-native-purchases` is a
+      native module with no web implementation. Needs a TestFlight build (or a local dev-client
+      build) on a real iPhone, with a Sandbox Apple ID (App Store Connect → Users and Access →
+      Sandbox Testers), to confirm: the paywall actually presents, a sandbox purchase grants
+      `rewind_pro`, the app routes in, Restore Purchases works, and Customer Center opens. This is
+      the one remaining thing standing between "code is correct" and "confirmed working."
+
+### B2b. Trial-ending reminder notification (2026-08-24)
+
+Explicit direction: free-trial subscriptions, with a local notification 1 day before the trial
+ends so the user isn't surprised by the charge.
+
+- [x] `npx expo install expo-notifications` (57.0.14).
+- [x] [`src/capabilities/notifications.ts`](src/capabilities/notifications.ts) (new) —
+      `requestNotificationPermission()` and `syncTrialReminder(customerInfo)`. The reminder always
+      fires at `entitlement.expirationDate - 1 day`, read straight off RevenueCat's own
+      `PurchasesEntitlementInfo` — **the code doesn't hardcode a trial length at all**, so whatever
+      duration you set for the free trial in App Store Connect (see B2 above; discussed as both
+      7 days and 3 days in this session — set it to whichever you actually land on, nothing here
+      needs to change either way) just works.
+- [x] Wired reactively, not just once: [`purchasesStore.ts`](src/store/purchasesStore.ts) calls
+      `syncTrialReminder` on every customer-info update. A trial starting schedules the reminder;
+      converting to paid, cancelling, or re-trialing all correctly reschedule or cancel it — not
+      just handled at the one onboarding screen visit.
+- [x] Scheduling is idempotent — fixed notification identifier (`trial-ending-reminder`), always
+      cancelled before being rescheduled, so no duplicate/stacked notifications.
+- [x] New screen [`(onboarding)/trial-notifications.tsx`](src/app/(onboarding)/trial-notifications.tsx)
+      — shown once, immediately after a trial purchase completes (paywall.tsx checks
+      `entitlement.periodType === "TRIAL"` and routes here instead of straight into the app).
+      "We'll remind you 1 day before your trial ends" + Allow/Not Now. Skippable — Apple requires
+      permission prompts to be declinable, and the trial itself isn't gated on this, only the
+      reminder is.
+- [x] A full purchase or restore (not a trial) skips this screen entirely and goes straight into
+      the app, as before — the notification ask is trial-specific, not shown for every purchase.
+- [x] `tsc --noEmit` clean (after Expo Router's typed-routes regenerated for the new screen — ran
+      once against the dev server to pick it up), 101/101 tests still passing.
+- [ ] Untestable outside a real device for the same reason as the rest of B2 — local notifications
+      need a real permission prompt and a real trial-eligible sandbox purchase to verify the
+      reminder actually fires ~1 day before expiration.
+
+### B2c. "Manage Plan" settings row (2026-08-24)
+
+- [x] New Settings row + screen — [`manage-plan.tsx`](src/app/manage-plan.tsx) (new modal route,
+      registered in `_layout.tsx`, wired via `SETTINGS_ITEMS`/`settingsRoutes` in `(app)/index.tsx`
+      same as `about`/`change-name`). Explains that plan/trial changes go through Apple, with a
+      "Cancel Subscription" button.
+- [x] The button opens `customerInfo.managementURL` (RevenueCat's own per-customer subscription
+      management link — the officially recommended source, correct per-platform automatically)
+      with a hardcoded fallback to Apple's canonical `https://apps.apple.com/account/subscriptions`
+      for when it hasn't resolved yet. **Not** the `account.apple.com/.../subscriptions` URL
+      originally suggested — that one carried a stray `?utm_source=chatgpt.com` tracking param and
+      isn't the documented endpoint for this; used the standard one instead.
+- [x] `tsc --noEmit` clean, 101/101 tests passing.
+- [ ] **Worth a decision, not yet made**: this now sits right next to the existing "Manage
+      Subscription" row (RevenueCat Customer Center, added earlier this session) — two rows doing
+      overlapping jobs. Fine to ship both, but flagging in case one should be removed/merged.
 
 ### B3. App identity & build config
 
@@ -213,9 +403,22 @@ premium.
       distribution certificate reused (Team: Poonam Khatri (Individual)), provisioning profile
       created, source uploaded. **Not yet confirmed finished/installed on a real device** — do
       that before checking off A1's or A8's device-verification items.
-- [ ] Confirm final app icon — `ios.icon` still Expo's placeholder sample icon
-      (`./assets/expo.icon`). Explicitly deferred ("let it be") for the TestFlight build; must be
-      replaced before public submission.
+- [x] **Real app icon set — resolved 2026-08-24.** User supplied
+      [`assets/Logo/Logo.png`](assets/Logo/Logo.png) (1278×1230, RGBA). Processed with `ffmpeg`:
+      flattened onto a white square canvas (no alpha channel — Apple rejects icons with
+      transparency), padded to a perfect square, scaled to exactly 1024×1024 →
+      [`assets/images/icon.png`](assets/images/icon.png). `ios.icon` in `app.json` now points at
+      this PNG instead of the placeholder Xcode Icon Composer bundle
+      (`./assets/expo.icon`, deleted — it was still the Expo scaffold default). Also produced a
+      transparent, padded-square splash asset →
+      [`assets/images/splash-icon.png`](assets/images/splash-icon.png) (kept alpha, since the
+      `expo-splash-screen` plugin composites it over `backgroundColor`, unlike the App Store
+      icon), and a matching web favicon. Android adaptive icon assets **not** touched — out of
+      scope per the iOS-only ship decision this session; still using the old placeholder
+      foreground/background/monochrome images if Android is ever revisited.
+- [ ] Not yet verified on a real device/build — confirm the icon renders correctly (no odd
+      corner artifacts, no visible seam from the white-flatten) on the home screen and in
+      TestFlight once a build exists.
 
 ### B4. Store assets & listing
 
