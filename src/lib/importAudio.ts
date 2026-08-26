@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 
 import { uuid } from "@/lib/id";
 import { isSupportedAudio, splitArtistTitle } from "@/lib/audioFiles";
+import { extractArtwork } from "@/lib/artworkExtractor";
 import type { ImportOutcome, Song } from "@/types";
 
 export type PickedAsset = {
@@ -87,11 +88,13 @@ export async function importPickedAssets(
       // "Artist - Title.mp3" parsing depends on. The stored file uses `id` as its
       // name regardless, so no sanitization is needed on this path at all.
       const { title, artist } = splitArtistTitle(asset.name);
+      const artworkUri = await extractArtwork(fileUri, id);
 
       added.push({
         id,
         title,
         artist,
+        artworkUri,
         fileUri,
         durationMs,
         addedAt: Date.now(),

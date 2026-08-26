@@ -1,4 +1,5 @@
 import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -6,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import PlaylistNameModal from "@/components/PlaylistNameModal";
 import ArtworkTile from "@/components/screen/ArtworkTile";
+import { saveCustomArtwork } from "@/lib/artworkExtractor";
 import { importPickedAssets, type PickedAsset } from "@/lib/importAudio";
 import { useLibraryStore } from "@/store/libraryStore";
 import type { Song } from "@/types";
@@ -62,19 +64,46 @@ export default function AddSongsScreen() {
     setPending((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   };
 
+  const pickThumbnail = async (songId: string) => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) return;
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!res.canceled && res.assets?.[0]?.uri) {
+        updateField(songId, { artworkUri: res.assets[0].uri });
+      }
+    } catch (err) {
+      console.warn("Failed to pick image", err);
+    }
+  };
+
   const removePending = (id: string) => {
     setPending((prev) => prev.filter((s) => s.id !== id));
   };
 
-  const commit = () => {
+  const commit = async () => {
     if (pending.length === 0) return;
-    addSongs(pending);
+    const committedSongs = await Promise.all(
+      pending.map(async (song) => {
+        if (song.artworkUri && !song.artworkUri.includes("/artwork/")) {
+          const persistedArt = await saveCustomArtwork(song.artworkUri, song.id);
+          return { ...song, artworkUri: persistedArt };
+        }
+        return song;
+      })
+    );
+    addSongs(committedSongs);
 
     let playlistId = targetPlaylistId;
     if (!playlistId) {
       playlistId = createPlaylist("New Playlist").id;
     }
-    addSongsToPlaylist(playlistId, pending.map((s) => s.id));
+    addSongsToPlaylist(playlistId, committedSongs.map((s) => s.id));
 
     router.back();
   };
@@ -168,7 +197,28 @@ export default function AddSongsScreen() {
               marginBottom: 8,
             }}
           >
-            <ArtworkTile uri={song.artworkUri} title={song.title} size={44} radius={6} />
+            <Pressable
+              onPress={() => pickThumbnail(song.id)}
+              accessibilityLabel={`Choose photo thumbnail for ${song.title}`}
+              style={{ position: "relative" }}
+            >
+              <ArtworkTile uri={song.artworkUri} title={song.title} size={44} radius={6} />
+              <View
+                style={{
+                  position: "absolute",
+                  bottom: -2,
+                  right: -2,
+                  backgroundColor: "rgba(0,0,0,0.6)",
+                  borderRadius: 10,
+                  width: 16,
+                  height: 16,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text style={{ color: "#FFFFFF", fontSize: 9 }}>📷</Text>
+              </View>
+            </Pressable>
             <View style={{ flex: 1, marginLeft: 10 }}>
               <TextInput
                 value={song.title}
