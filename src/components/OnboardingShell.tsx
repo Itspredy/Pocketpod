@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import AmbientGlow from "@/components/AmbientGlow";
@@ -16,6 +16,7 @@ type Props = {
   hint?: string;
   ctaLabel: string;
   onCta: () => void;
+  onBack?: () => void;
   ctaDisabled?: boolean;
   ctaLoading?: boolean;
   showGlow?: boolean;
@@ -33,6 +34,7 @@ export default function OnboardingShell({
   hint,
   ctaLabel,
   onCta,
+  onBack,
   ctaDisabled,
   ctaLoading,
   showGlow = true,
@@ -44,6 +46,31 @@ export default function OnboardingShell({
       style={{ flex: 1, backgroundColor: COLORS.bgBase }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      {onBack ? (
+        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
+          <Pressable
+            onPress={onBack}
+            accessibilityRole="button"
+            accessibilityLabel="Go back to previous onboarding step"
+            hitSlop={8}
+            style={({ pressed }) => ({
+              alignSelf: "flex-start",
+              minHeight: 44,
+              minWidth: 44,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              paddingHorizontal: 8,
+              opacity: pressed ? 0.5 : 1,
+            })}
+          >
+            <Text style={{ fontSize: 30, lineHeight: 34, color: COLORS.ink900 }}>
+              {"‹"}
+            </Text>
+            <Text style={{ fontSize: 17, color: COLORS.ink900 }}>Back</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {/*
         flex:1 alone is not enough on web: a flex item's default min-height is
         `auto`, meaning CSS still lets it grow past its allocated space to fit tall
@@ -58,7 +85,7 @@ export default function OnboardingShell({
       */}
       <ScrollView
         style={{ flex: 1, minHeight: 0 }}
-        contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 8 }}
+        contentContainerStyle={{ flexGrow: 1, paddingTop: onBack ? 8 : insets.top + 8 }}
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ paddingHorizontal: 24 }}>
