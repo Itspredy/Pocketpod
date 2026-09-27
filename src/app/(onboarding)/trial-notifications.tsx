@@ -19,16 +19,21 @@ export default function TrialNotificationsStep() {
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
 
-  const finish = () => router.replace("/");
+  const finish = () => router.replace("/(app)");
 
   const onAllow = async () => {
+    if (busy) return;
     setBusy(true);
-    await requestNotificationPermission();
-    // Schedule right away against whatever trial info is already cached, instead
-    // of waiting for the next unrelated customer-info update to trigger it.
-    await syncTrialReminder(usePurchasesStore.getState().customerInfo);
-    setBusy(false);
-    finish();
+    try {
+      await requestNotificationPermission();
+      // Use the trial info refreshed after purchase.
+      await syncTrialReminder(usePurchasesStore.getState().customerInfo);
+    } catch (err) {
+      console.warn("[notifications] trial reminder setup failed", err);
+    } finally {
+      setBusy(false);
+      finish();
+    }
   };
 
   return (

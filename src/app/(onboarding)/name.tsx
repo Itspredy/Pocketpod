@@ -23,6 +23,10 @@ export default function NameStep() {
 
   return (
     <OnboardingShell
+      onBack={() => {
+        setUserName(text);
+        router.back();
+      }}
       title="What's your name?"
       subtitle={`Add your name to your ${BRANDING.appName} to make it yours!`}
       hero={

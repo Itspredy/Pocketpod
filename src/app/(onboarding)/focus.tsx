@@ -33,6 +33,7 @@ export default function FocusStep() {
 
   return (
     <OnboardingShell
+      onBack={() => router.back()}
       title="A Space Just for Sound"
       subtitle="Enable Screen Time to keep other apps out during Focus Mode."
       hero={

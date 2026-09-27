@@ -12,6 +12,7 @@ export default function SummaryStep() {
 
   return (
     <OnboardingShell
+      onBack={() => router.back()}
       title="Looking Good!"
       subtitle={`Here's your personalized ${BRANDING.appName}`}
       showGlow={false}
