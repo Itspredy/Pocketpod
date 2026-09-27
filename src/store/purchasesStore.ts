@@ -30,6 +30,15 @@ function applyCustomerInfo(info: CustomerInfo) {
 
 let started = false;
 
+/** Refresh explicitly after the native paywall closes, even if no listener fired. */
+export async function refreshPurchases(): Promise<void> {
+  if (Platform.OS === "web") {
+    usePurchasesStore.setState({ loaded: true, isPro: true });
+    return;
+  }
+  applyCustomerInfo(await Purchases.getCustomerInfo());
+}
+
 /**
  * Attaches the CustomerInfo listener so entitlement state stays live across the
  * app (a purchase, restore, refund, or a subscription lapsing all flow through

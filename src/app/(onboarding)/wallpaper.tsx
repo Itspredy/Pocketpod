@@ -13,6 +13,7 @@ export default function WallpaperStep() {
 
   return (
     <OnboardingShell
+      onBack={() => router.back()}
       title="Make It Yours"
       subtitle={`Choose a wallpaper for your ${BRANDING.appName} screen`}
       // Only the display, not the whole pod — onboarding.md step 3 / IMG_9564.

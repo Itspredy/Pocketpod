@@ -1,14 +1,13 @@
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import RevenueCatUI, { PAYWALL_RESULT } from "react-native-purchases-ui";
 
 import PrimaryButton from "@/components/PrimaryButton";
-import { ENTITLEMENT_ID, restorePurchases } from "@/capabilities/purchases";
-import { BRANDING } from "@/constants/branding";
+import { ENTITLEMENT_ID } from "@/capabilities/purchases";
 import { COLORS } from "@/constants/colors";
-import { usePurchasesStore } from "@/store/purchasesStore";
+import { refreshPurchases, usePurchasesStore } from "@/store/purchasesStore";
 import { useSettingsStore } from "@/store/settingsStore";
 
 /**
@@ -23,8 +22,9 @@ export default function PaywallStep() {
   const completeOnboarding = useSettingsStore((s) => s.completeOnboarding);
   const onboardingCompletedAt = useSettingsStore((s) => s.onboardingCompletedAt);
   const isPro = usePurchasesStore((s) => s.isPro);
-  const [presenting, setPresenting] = useState(false);
-  const [status, setStatus] = useState<"idle" | "dismissed" | "error">("idle");
+  const [presenting, setPresenting] = useState(true);
+  const presentationInFlight = useRef(false);
+  const navigated = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   // The cosmetic setup wizard is "done" the moment it reaches this screen, whether
@@ -35,40 +35,49 @@ export default function PaywallStep() {
     if (!onboardingCompletedAt) completeOnboarding();
   }, [onboardingCompletedAt, completeOnboarding]);
 
-  // The customer-info listener (purchasesStore) is the single source of truth for
-  // entitlement — a purchase, a restore, or any other change all flow through it.
-  // Once it flips true, leave immediately: straight to the notification-permission
-  // ask if this was a trial (nothing to remind about otherwise), or straight into
-  // the app for a full purchase/restore.
+  // The listener can grant access before the native paywall finishes dismissing.
+  // Wait for presentation and the explicit refresh to finish before navigating.
   const customerInfo = usePurchasesStore((s) => s.customerInfo);
   useEffect(() => {
-    if (!isPro) return;
+    if (!isPro || presenting || navigated.current) return;
+    navigated.current = true;
     const entitlement = customerInfo?.entitlements.active[ENTITLEMENT_ID];
     if (entitlement?.periodType === "TRIAL") {
       router.replace("/(onboarding)/trial-notifications");
     } else {
-      router.replace("/");
+      router.replace("/(app)");
     }
-  }, [isPro, customerInfo]);
+  }, [isPro, customerInfo, presenting]);
 
   const present = useCallback(async () => {
+    if (presentationInFlight.current || navigated.current) return;
+    presentationInFlight.current = true;
     setPresenting(true);
-    setStatus("idle");
     setError(null);
     try {
       const result = await RevenueCatUI.presentPaywallIfNeeded({
         requiredEntitlementIdentifier: ENTITLEMENT_ID,
+        // Pocketpod has no free tier. RevenueCat is the only purchase UI and must
+        // not dismiss into a second, hand-built "View Plans" screen.
+        displayCloseButton: false,
       });
-      if (result === PAYWALL_RESULT.CANCELLED) setStatus("dismissed");
-      else if (result === PAYWALL_RESULT.ERROR) {
-        setStatus("error");
+      await refreshPurchases();
+      if (usePurchasesStore.getState().isPro) return;
+      if (result === PAYWALL_RESULT.ERROR) {
         setError("Couldn't load the paywall. Check your connection and try again.");
+      } else if (result === PAYWALL_RESULT.CANCELLED) {
+        // A dashboard paywall without a close button should not normally produce
+        // CANCELLED. If iOS interrupts presentation, keep the hard gate and offer
+        // a retry instead of exposing the old duplicate paywall.
+        setError("The paywall closed before access was unlocked. Please try again.");
+      } else {
+        console.warn(`[purchases] paywall returned ${result} without active ${ENTITLEMENT_ID} entitlement`);
+        setError("Your subscription access couldn't be confirmed. Please try again. If this continues, contact support.");
       }
-      // PURCHASED / RESTORED / NOT_PRESENTED: handled by the isPro effect above.
     } catch (err) {
-      setStatus("error");
       setError(err instanceof Error ? err.message : "Couldn't load the paywall.");
     } finally {
+      presentationInFlight.current = false;
       setPresenting(false);
     }
   }, []);
@@ -79,18 +88,6 @@ export default function PaywallStep() {
     present();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const onRestore = async () => {
-    setPresenting(true);
-    setError(null);
-    const result = await restorePurchases();
-    setPresenting(false);
-    if (!result.success) {
-      setStatus("error");
-      setError(result.reason);
-    }
-    // success routes via the isPro effect above once the listener fires.
-  };
 
   return (
     <View
@@ -105,20 +102,16 @@ export default function PaywallStep() {
         gap: 16,
       }}
     >
-      <Text style={{ fontSize: 22, fontWeight: "800", textAlign: "center" }}>
-        {BRANDING.appName} needs an{"\n"}active purchase to continue
-      </Text>
-      {status === "error" && error ? (
-        <Text style={{ fontSize: 13, textAlign: "center", color: "#D40B30" }}>{error}</Text>
-      ) : status === "dismissed" ? (
-        <Text style={{ fontSize: 13, textAlign: "center", color: COLORS.ink500 }}>
-          Unlock {BRANDING.appName} to keep going.
-        </Text>
-      ) : null}
-      <PrimaryButton label="View Plans" onPress={present} loading={presenting} />
-      <Pressable onPress={onRestore} hitSlop={8} accessibilityRole="button">
-        <Text style={{ fontSize: 13, color: COLORS.ink500 }}>Restore Purchases</Text>
-      </Pressable>
+      {error ? (
+        <>
+          <Text style={{ fontSize: 13, textAlign: "center", color: "#D40B30" }}>
+            {error}
+          </Text>
+          <PrimaryButton label="Try Again" onPress={present} loading={presenting} />
+        </>
+      ) : (
+        <ActivityIndicator size="large" color={COLORS.purple500} />
+      )}
     </View>
   );
 }

@@ -17,6 +17,7 @@ export default function WheelColorStep() {
 
   return (
     <OnboardingShell
+      onBack={() => router.back()}
       title="Make It Yours"
       subtitle="Choose a color for your click wheel"
       // IMG_9563 crops to the lower body so the wheel dominates the hero; rendering
