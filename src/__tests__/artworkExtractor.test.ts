@@ -11,7 +11,9 @@ describe("findEmbeddedImageBytes", () => {
 
     expect(result).not.toBeNull();
     expect(result?.extension).toBe("jpg");
-    expect(result?.data.length).toBe(1204);
+    // Starts at FF D8 FF E0 (4 bytes), includes the 1200-byte body, and ends
+    // after the FF D9 marker (2 bytes).
+    expect(result?.data.length).toBe(4 + 1200 + 2);
   });
 
   it("extracts PNG image bytes when PNG header and IEND chunk exist", () => {
