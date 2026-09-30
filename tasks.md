@@ -442,3 +442,43 @@ ends so the user isn't surprised by the charge.
 - Tests: 101/101 passing across library, queue, wheel, color, audio-files, time, device-nav.
 - Onboarding flow, click wheel gesture math, playlists browsing, queue/repeat/shuffle logic, and
   the audio engine bridge are all carefully built with edge cases already handled.
+
+---
+
+## A14. Hard-paywall handoff + native audio load hardening (2026-09-24)
+
+- [x] Removed the duplicate local paywall UI shown behind/after RevenueCat (the screen containing
+      “View Plans” and “Restore Purchases”). RevenueCat is now the only purchase surface and is
+      presented with its close button disabled for the app's hard-paywall model.
+- [x] Kept a minimal retry state only for a genuine RevenueCat presentation/network failure; an
+      entitlement is still required and `rewind_pro` remains the source of truth.
+- [x] Hardened `useAudioEngine` for the TestFlight symptom where Now Playing opened at `0:00`:
+      native audio now downloads/resolves the selected source before `play()`, and the track-change
+      intent guard resets before the playback effect runs.
+- [x] Browser real-user regression with the supplied 4:30 MP3: `+ Add` → Add Song → save → Songs →
+      select song reached Now Playing and advanced from `0:00` to `0:02` without console errors.
+- [x] TypeScript check passes after both changes.
+- [x] Fixed the pre-existing artwork parser assertion: the valid JPEG fixture is 1206 bytes
+      (`4-byte header + 1200-byte body + 2-byte EOI marker`). The extractor was correct; the test's
+      old 1204-byte expectation was mathematically wrong.
+- [ ] Build a fresh TestFlight binary and confirm the supplied MP3 advances beyond `0:00` with
+      audible output on iPhone. Browser success does not verify the native AVPlayer path.
+
+## A15. Now Playing compact-card redesign + browser blob playback (2026-09-24)
+
+- [x] **Reverted at the user's request before review.** No Now Playing redesign, extra play/pause
+      control, generated concept asset, or browser-specific audio change from this attempt remains
+      in the app. Future UI concepts must be shown for approval before implementation.
+
+## A16. Pocketpod vinyl-logo refresh (2026-09-24)
+
+- [x] Replaced the iOS app icon source with the user-supplied
+      [`assets/Logo/Logo.png`](assets/Logo/Logo.png) (2048×2048). Generated an opaque black,
+      1024×1024 RGB app icon at [`assets/images/icon.png`](assets/images/icon.png), which is the
+      image referenced by both `icon` and `ios.icon` in `app.json`. The opaque output is required
+      because iOS App Store icons cannot contain transparent pixels.
+- [x] Regenerated [`assets/images/splash-icon.png`](assets/images/splash-icon.png) from the same
+      mark and changed the configured splash background to black, so the mark has no coloured box
+      behind it at launch. Regenerated the matching web favicon too.
+- [ ] Make and upload a fresh iOS EAS build to TestFlight. Icon and splash assets are compiled into
+      the native binary, so an existing TestFlight build or an EAS Update will not change them.
